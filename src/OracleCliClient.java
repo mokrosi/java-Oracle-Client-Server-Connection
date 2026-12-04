@@ -12,6 +12,7 @@ import java.util.Scanner;
 public class OracleCliClient {
 
     public static void main(String[] commandLineArguments) {
+        // Load database settings from config.properties
         Properties databaseProperties = new Properties();
 
         try {
@@ -24,6 +25,7 @@ public class OracleCliClient {
             return;
         }
 
+        // Read connection values and build the Oracle Thin JDBC URL
         String databaseHost = databaseProperties.getProperty("database.host");
         String databasePort = databaseProperties.getProperty("database.port");
         String databaseSid = databaseProperties.getProperty("database.sid");
@@ -36,6 +38,7 @@ public class OracleCliClient {
         Scanner userInputScanner = new Scanner(System.in);
 
         try {
+            // Load the Oracle JDBC driver and open the connection
             Class.forName("oracle.jdbc.driver.OracleDriver");
             System.out.println("Connecting to Oracle Database at " + databaseHost + ":" + databasePort + " (SID: " + databaseSid + ")...");
 
@@ -43,6 +46,7 @@ public class OracleCliClient {
             System.out.println("Connection Opened Successfully");
             System.out.println("Type your SQL statement below, or type 'exit' / 'quit' to close.");
 
+            // Keep reading and running SQL commands until the user types exit or quit
             while (true) {
                 System.out.print("enter SQL : ");
 
@@ -60,7 +64,7 @@ public class OracleCliClient {
                     break;
                 }
 
-                // Remove trailing semicolon because Oracle JDBC throws an error if one is included
+                // Strip trailing ';' if typed, since Oracle JDBC rejects it
                 if (userSqlInput.endsWith(";")) {
                     userSqlInput = userSqlInput.substring(0, userSqlInput.length() - 1).trim();
                 }
@@ -75,6 +79,7 @@ public class OracleCliClient {
             System.out.println("Error: Could not connect to the Oracle Database.");
             System.out.println("Details: " + connectionException.getMessage());
         } finally {
+            // Always clean up scanner and close the DB connection before exiting
             userInputScanner.close();
 
             if (databaseConnection != null) {
@@ -90,6 +95,7 @@ public class OracleCliClient {
 
     private static void executeSqlStatement(Connection databaseConnection, String sqlQuery) {
         try (Statement sqlStatement = databaseConnection.createStatement()) {
+            // execute() returns true for SELECT queries and false for INSERT/UPDATE/DELETE/DDL
             boolean hasResultSet = sqlStatement.execute(sqlQuery);
 
             if (hasResultSet) {
@@ -110,6 +116,7 @@ public class OracleCliClient {
     }
 
     private static void printResultSet(ResultSet queryResultSet) throws SQLException {
+        // Use metadata to figure out how many columns came back and their names
         ResultSetMetaData resultMetaData = queryResultSet.getMetaData();
         int totalColumns = resultMetaData.getColumnCount();
 
@@ -124,7 +131,7 @@ public class OracleCliClient {
         System.out.println();
         System.out.println("----------------------------------------");
 
-        // Print rows
+        // Loop through each row and print its values
         int totalRows = 0;
         while (queryResultSet.next()) {
             for (int columnIndex = 1; columnIndex <= totalColumns; columnIndex++) {
